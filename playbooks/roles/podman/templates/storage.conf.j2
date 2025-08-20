@@ -1,0 +1,7 @@
+[storage]
+driver = "overlay"
+graphroot = "{{ podman_storage_graphroot }}"
+runroot = "/run/containers/storage"
+
+[storage.options]
+mount_program = "/usr/bin/fuse-overlayfs"

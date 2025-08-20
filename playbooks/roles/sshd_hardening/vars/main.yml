@@ -1,0 +1,7 @@
+# Lockdown defaults — tweak to your policy
+sshd_port: 22
+sshd_allow_groups: ["sshusers"]     # create/manage group outside or here if you prefer
+sshd_max_auth_tries: 3
+sshd_login_grace: "30s"
+sshd_client_alive_interval: 300
+sshd_client_alive_count: 2

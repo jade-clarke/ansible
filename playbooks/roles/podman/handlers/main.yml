@@ -1,0 +1,6 @@
+---
+- name: persist-selinux-enforcing
+  ansible.builtin.replace:
+    path: /etc/selinux/config
+    regexp: '^SELINUX=.*'
+    replace: 'SELINUX=enforcing'

@@ -1,0 +1,9 @@
+unqualified-search-registries = {{ podman_registries.unqualified_search_registries | to_json }}
+
+[[registry]]
+location = "registry.access.redhat.com"
+
+{% for r in podman_registries.registries %}
+[[registry]]
+location = "{{ r.location }}"
+{% endfor %}

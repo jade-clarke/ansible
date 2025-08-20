@@ -1,0 +1,14 @@
+---
+- name: Multi-purpose host (AlmaLinux 9)
+  hosts: ovh_multi
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Ensure DNF metadata
+      ansible.builtin.dnf:
+        name: dnf-plugins-core
+        state: present
+
+  roles:
+    - role: system_update

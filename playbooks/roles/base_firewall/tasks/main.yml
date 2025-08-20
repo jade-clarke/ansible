@@ -1,0 +1,43 @@
+---
+- name: Ensure firewalld is installed and enabled
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+
+- name: Enable and start firewalld
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+    enabled: true
+
+# Use the public zone; lock down to SSH + HTTP/S by default
+- name: Allow SSH in public zone (permanent)
+  ansible.posix.firewalld:
+    service: ssh
+    zone: public
+    permanent: true
+    state: enabled
+    immediate: true
+
+- name: Allow HTTP and HTTPS (optional)
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    zone: public
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: [http, https]
+
+# Example: rich rule to rate limit SSH (adjust as needed)
+- name: Add rich rule to limit SSH connection rate
+  ansible.posix.firewalld:
+    zone: public
+    rich_rule: 'rule service name="ssh" limit value="10/m" accept'
+    permanent: true
+    state: enabled
+    immediate: true
+
+- name: Always reload firewalld
+  ansible.builtin.service:
+    name: firewalld
+    state: reloaded

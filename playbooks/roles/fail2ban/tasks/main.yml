@@ -1,0 +1,35 @@
+---
+- name: Ensure epel-release is installed
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+
+- name: Ensure fail2ban & fail2ban-firewalld is installed
+  ansible.builtin.dnf:
+    name:
+      - fail2ban
+      - fail2ban-firewalld
+    state: present
+    enablerepo: epel
+
+- name: Write fail2ban /etc/fail2ban/jail.d/sshd.local
+  ansible.builtin.template:
+    src: sshd-recidive.local.j2
+    dest: /etc/fail2ban/jail.d/sshd.local
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write fail2ban /etc/fail2ban/jail.d/sshd-recidive.local
+  ansible.builtin.template:
+    src: sshd-recidive.local.j2
+    dest: /etc/fail2ban/jail.d/sshd-recidive.local
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable and start fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: restarted
+    enabled: true

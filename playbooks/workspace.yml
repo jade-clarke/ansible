@@ -1,0 +1,19 @@
+---
+- name: Base Podman host (AlmaLinux 9)
+  hosts: workspace_hosts
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Ensure DNF metadata
+      ansible.builtin.dnf:
+        name: dnf-plugins-core
+        state: present
+
+  roles:
+    - role: system_update
+    - role: selinux_enable
+    - role: base_firewall
+    - role: sshd_hardening
+    - role: fail2ban
+    - role: podman

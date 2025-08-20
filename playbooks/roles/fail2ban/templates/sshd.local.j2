@@ -1,0 +1,14 @@
+[sshd]
+enabled     = true
+port        = ssh
+filter      = sshd
+logpath     = /var/log/secure
+backend     = systemd
+
+# Aggressive bans
+findtime    = 86400
+maxretry    = 2
+bantime     = 86400
+
+# Optional: Permanent ban
+# bantime = -1

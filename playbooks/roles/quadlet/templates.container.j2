@@ -1,0 +1,19 @@
+# Quadlet generates demo.service from this file
+[Unit]
+Description=Demo app (rootless Podman via Quadlet)
+
+[Container]
+Image=ghcr.io/nginxinc/nginx-unprivileged:stable
+# Bind mount with SELinux relabel; use :Z for private, :z for shared.  [oai_citation:15‡docs.podman.io](https://docs.podman.io/en/v4.4/markdown/options/volumes-from.html?utm_source=chatgpt.com) [oai_citation:16‡Unix & Linux Stack Exchange](https://unix.stackexchange.com/questions/651198/podman-volume-mounts-when-to-use-the-z-or-z-suffix?utm_source=chatgpt.com)
+Volume=/home/{{ podman_rootless_user }}/demo-data:/usr/share/nginx/html:Z
+PublishPort=8080:8080
+Environment=NGINX_PORT=8080
+# Always restart like a service
+Restart=always
+
+[Service]
+# Optional: healthcheck grace
+RestartSec=3
+
+[Install]
+WantedBy=default.target

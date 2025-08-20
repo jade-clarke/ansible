@@ -1,0 +1,47 @@
+---
+- name: Ensure SELinux userspace/policy are present
+  ansible.builtin.dnf:
+    name:
+      - policycoreutils
+      - selinux-policy
+      - selinux-policy-targeted
+      - libselinux-utils
+    state: present
+
+# If your image/vendor disabled SELinux at the kernel:
+- name: Remove selinux=0 and enforcing=0 from kernel cmdline (all entries)
+  ansible.builtin.command: grubby --update-kernel=ALL --remove-args="selinux=0 enforcing=0"
+  register: grubby_rm
+  changed_when: grubby_rm.rc == 0
+  failed_when: false
+
+# Prefer the selinux module to write /etc/selinux/config and report need for reboot
+- name: Enable SELinux and set mode to enforcing (policy=targeted)
+  ansible.posix.selinux:
+    policy: targeted
+    state: enforcing
+  register: selinux_cfg
+
+# If SELinux was disabled before, we must relabel at next boot
+- name: Request full filesystem relabel on next boot
+  ansible.builtin.file:
+    path: /.autorelabel
+    state: touch
+  when: selinux_cfg.reboot_required | default(false)
+
+- name: Reboot if required by SELinux change
+  ansible.builtin.reboot:
+    msg: "Rebooting to enable SELinux (and relabel)"
+    reboot_timeout: 1800
+  when: selinux_cfg.reboot_required | default(false)
+
+# Post-boot verification
+- name: Confirm SELinux is Enforcing
+  ansible.builtin.command: getenforce
+  register: getenforce_out
+  changed_when: false
+
+- name: Fail if not enforcing
+  ansible.builtin.fail:
+    msg: "SELinux is not Enforcing (got: {{ getenforce_out.stdout }})"
+  when: getenforce_out.stdout != "Enforcing"

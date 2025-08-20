@@ -1,0 +1,23 @@
+podman_rootless_user: "appuser"      # create/use this user for rootless containers
+podman_packages:
+  - podman
+  - crun
+  - slirp4netns
+  - fuse-overlayfs
+  - containernetworking-plugins
+  - container-selinux          # SELinux policies for containers
+  - podman-plugins             # nice-to-have (compose, secrets, etc.)
+
+# Registry config (adjust as needed)
+podman_registries:
+  unqualified_search_registries: ["registry.fedoraproject.org", "quay.io", "docker.io"]
+  registries:
+    - location: "quay.io"
+    - location: "registry.fedoraproject.org"
+    - location: "docker.io"
+
+# Optional: storage tuning
+podman_storage_graphroot: "/var/lib/containers/storage"
+
+# Optional SELinux boolean: allow containers to use device labels in rootless mode
+podman_enable_container_use_devices: false

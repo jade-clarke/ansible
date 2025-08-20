@@ -1,0 +1,37 @@
+---
+- name: Ensure OpenSSH server is installed
+  ansible.builtin.dnf:
+    name: openssh-server
+    state: present
+
+- name: Ensure sshusers group exists (optional policy gate)
+  ansible.builtin.group:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ sshd_allow_groups }}"
+
+- name: Deploy hardened sshd_config.d drop-in
+  ansible.builtin.template:
+    src: 00-hardened.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardened.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart-sshd
+
+# Prefer OS crypto-policy for algorithms; only override if your scanners require it.
+# See Red Hat system roles / crypto-policy notes.
+# (If you must pin ciphers/MACs/KEX, add another managed file in sshd_config.d/)
+- name: Confirm firewalld allows SSH on target port
+  ansible.posix.firewalld:
+    zone: public
+    service: ssh
+    permanent: true
+    state: enabled
+    immediate: true
+
+- name: Enable and start sshd
+  ansible.builtin.service:
+    name: sshd
+    enabled: true
+    state: started

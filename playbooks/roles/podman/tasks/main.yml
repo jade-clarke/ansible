@@ -1,0 +1,75 @@
+---
+- name: Check SELinux status
+  ansible.builtin.command: getenforce
+  register: se
+  changed_when: false
+  failed_when: false
+
+- name: Switch to Enforcing only if SELinux is enabled
+  ansible.builtin.command: setenforce 1
+  when: se.stdout in ["Permissive", "Enforcing"]
+
+- name: Install Podman + dependencies
+  ansible.builtin.dnf:
+    name: "{{ podman_packages }}"
+    state: present
+    enablerepo: "*"
+  tags: [podman]
+
+- name: Make sure crun is default runtime (RHEL/Alma 9)
+  ansible.builtin.command: podman system migrate --new-runtime=crun
+  changed_when: "'migrated' in (podman_system_migrate.stdout | default('')) or (podman_system_migrate.stderr | default(''))"
+  register: podman_system_migrate
+  tags: [podman]
+
+- name: Write /etc/containers/registries.conf
+  ansible.builtin.template:
+    src: registries.conf.j2
+    dest: /etc/containers/registries.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write /etc/containers/storage.conf
+  ansible.builtin.template:
+    src: storage.conf.j2
+    dest: /etc/containers/storage.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure rootless user exists
+  ansible.builtin.user:
+    name: "{{ podman_rootless_user }}"
+    create_home: true
+    shell: /bin/bash
+
+# Rootless Podman prefers /etc/subuid and /etc/subgid ranges.
+# Without entries, only the single UID range is mapped; with entries, you get a wider range.  [oai_citation:11‡Red Hat](https://www.redhat.com/en/blog/controlling-access-rootless-podman-users?utm_source=chatgpt.com) [oai_citation:12‡Opensource.com](https://opensource.com/article/19/2/how-does-rootless-podman-work?utm_source=chatgpt.com)
+- name: Ensure subuid range for rootless user
+  ansible.builtin.lineinfile:
+    path: /etc/subuid
+    regexp: "^{{ podman_rootless_user }}:"
+    line: "{{ podman_rootless_user }}:100000:65536"
+    create: true
+    mode: "0644"
+
+- name: Ensure subgid range for rootless user
+  ansible.builtin.lineinfile:
+    path: /etc/subgid
+    regexp: "^{{ podman_rootless_user }}:"
+    line: "{{ podman_rootless_user }}:100000:65536"
+    create: true
+    mode: "0644"
+
+# Optional SELinux boolean: allow containers to use device labels in rootless mode.  [oai_citation:13‡docs.podman.io](https://docs.podman.io/en/v5.0.1/markdown/podman-run.1.html?utm_source=chatgpt.com)
+- name: Set SELinux boolean container_use_devices
+  ansible.posix.seboolean:
+    name: container_use_devices
+    state: "{{ podman_enable_container_use_devices | ternary('yes','no') }}"
+    persistent: true
+
+# Optional: enable linger so systemd --user services (Quadlet) can start on boot for the rootless user.
+- name: Enable linger for rootless user (systemd --user at boot)
+  ansible.builtin.command: "loginctl enable-linger {{ podman_rootless_user }}"
+  changed_when: false

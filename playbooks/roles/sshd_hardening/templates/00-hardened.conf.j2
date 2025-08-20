@@ -1,0 +1,49 @@
+# Managed by Ansible
+
+Port {{ sshd_port }}
+Protocol 2
+AddressFamily any
+ListenAddress 0.0.0.0
+ListenAddress ::
+
+# AuthN/AuthZ
+LoginGraceTime {{ sshd_login_grace }}
+MaxAuthTries {{ sshd_max_auth_tries }}
+MaxSessions 10
+
+# Root and passwords
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+PubkeyAuthentication yes
+
+# Limit who can SSH
+AllowGroups {% for g in sshd_allow_groups %}{{ g }} {% endfor %}
+
+# Reduce attack surface
+X11Forwarding no
+AllowTcpForwarding no
+AllowAgentForwarding no
+PermitTunnel no
+GatewayPorts no
+PermitEmptyPasswords no
+UsePAM yes
+
+# Logging
+LogLevel VERBOSE
+SyslogFacility AUTHPRIV
+
+# Keepalives / idle control
+ClientAliveInterval {{ sshd_client_alive_interval }}
+ClientAliveCountMax {{ sshd_client_alive_count }}
+
+# SFTP subsystem (internal)
+Subsystem sftp internal-sftp
+
+# Crypto: prefer system-wide crypto-policy (RHEL/Alma 9/10)
+# If scanners require pinning, manage in a separate drop-in like 10-crypto.conf
+#Match all
+#  Ciphers - per crypto-policy
+#  MACs    - per crypto-policy
+#  KexAlgorithms - per crypto-policy
